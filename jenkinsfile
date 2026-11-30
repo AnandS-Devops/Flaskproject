@@ -22,7 +22,7 @@ pipeline {
             SCANNER_HOME = tool 'sonar-scanner'
         }
 
-        withSonarQubeEnv('sonarqubeserver') {
+        withSonarQubeEnv('SonarQube') {
             sh """
             ${SCANNER_HOME}/bin/sonar-scanner \
             -Dsonar.projectKey=demo-app \
