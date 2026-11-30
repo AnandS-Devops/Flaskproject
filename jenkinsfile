@@ -73,9 +73,10 @@ pipeline {
         stage('Deploy Using Helm') {
             steps {
                 sh """
-                helm upgrade --install flaskapp ./helm-chart \
-                  --set image.repository=${ECR_URI} \
-                  --set image.tag=${IMAGE_TAG} \
+                /usr/local/bin/helm upgrade --install flaskapp ./helm-chart \
+                --set
+        image.repository=${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPO} \
+                --set image.tag=${IMAGE_TAG} \
                   --wait
                 """
             }
