@@ -3,85 +3,103 @@ pipeline {
 
     environment {
         AWS_REGION = 'eu-north-1'
-        ECR_REPO = 'demo-app'
         AWS_ACCOUNT_ID = '900901809963'
+        ECR_REPO = 'demo-app'
         IMAGE_TAG = "${BUILD_NUMBER}"
+        ECR_URI = "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPO}"
     }
+
     stages {
 
         stage('Checkout Code') {
             steps {
                 git branch: 'main',
-                url: 'https://github.com/AnandS-Devops/Flaskproject.git'
+                    url: 'https://github.com/AnandS-Devops/Flaskproject.git'
             }
         }
 
-          stage('SonarQube Analysis') {
-    steps {
-        script {
-            SCANNER_HOME = tool 'sonar-scanner'
-        }
+        stage('SonarQube Analysis') {
+            steps {
+                script {
+                    def scannerHome = tool 'sonar-scanner'
 
-        withSonarQubeEnv('SonarQube') {
-            sh """
-            ${SCANNER_HOME}/bin/sonar-scanner \
-            -Dsonar.projectKey=demo-app \
-            -Dsonar.projectName=demo-app \
-            -Dsonar.sources=.
-            """
+                    withSonarQubeEnv('SonarQube') {
+                        sh """
+                        ${scannerHome}/bin/sonar-scanner \
+                        -Dsonar.projectKey=demo-app \
+                        -Dsonar.projectName=demo-app \
+                        -Dsonar.sources=.
+                        """
+                    }
+                }
+            }
         }
-    }
-}
 
         stage('Build Docker Image') {
             steps {
-                sh '''
+                sh """
                 docker build -t demo-app:${IMAGE_TAG} .
-                '''
+                """
             }
         }
 
-        stage('Login to AWS ECR') {
+        stage('Login To ECR') {
             steps {
-                sh '''
-                aws ecr get-login-password --region ${AWS_REGION} | \
-                docker login --username AWS --password-stdin \
-                ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com
-                '''
+                sh """
+                /usr/local/bin/aws ecr get-login-password --region ${AWS_REGION} | \
+                docker login --username AWS --password-stdin ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com
+                """
             }
         }
 
-        stage('Tag Image') {
+        stage('Tag Docker Image') {
             steps {
-                sh '''
-                docker tag demo-app:${IMAGE_TAG} \
-                ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPO}:${IMAGE_TAG}
-                '''
+                sh """
+                docker tag demo-app:${IMAGE_TAG} ${ECR_URI}:${IMAGE_TAG}
+                """
             }
         }
 
-        stage('Push Image to ECR') {
+        stage('Push Image To ECR') {
             steps {
-                sh '''
-                docker push \
-                ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPO}:${IMAGE_TAG}
-                '''
+                sh """
+                docker push ${ECR_URI}:${IMAGE_TAG}
+                """
             }
         }
 
+        stage('Deploy Using Helm') {
+            steps {
+                sh """
+                helm upgrade --install flaskapp ./helm-chart \
+                  --set image.repository=${ECR_URI} \
+                  --set image.tag=${IMAGE_TAG} \
+                  --wait
+                """
+            }
+        }
+
+        stage('Verify Deployment') {
+            steps {
+                sh """
+                kubectl get pods
+                kubectl get svc
+                """
+            }
+        }
     }
 
     post {
-        always {
-            cleanWs()
-        }
-
         success {
             echo 'Pipeline Executed Successfully'
         }
 
         failure {
             echo 'Pipeline Failed'
+        }
+
+        always {
+            cleanWs()
         }
     }
 }

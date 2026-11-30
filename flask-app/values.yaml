@@ -2,9 +2,9 @@
 replicaCount: 2
 
 image:
-  repository: demo-app
-  tag: "1"
-  pullPolicy: Never
+  repository: 900901809963.dkr.ecr.eu-north-1.amazonaws.com/demo-app
+  tag: "latest"
+  pullPolicy: Always
 
 imagePullSecrets: []
 nameOverride: ""
