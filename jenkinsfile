@@ -67,10 +67,23 @@ pipeline {
             }
         }
 
+        stage('Debug Workspace') {
+            steps {
+                sh '''
+                pwd
+                ls -la
+                find . -name Chart.yaml
+                '''
+            }
+        }
+
         stage('Deploy Using Helm') {
             steps {
                 sh """
-                /usr/local/bin/helm upgrade --install flaskapp ./helm-chart --set image.repository=${ECR_URI} --set image.tag=${IMAGE_TAG} --wait
+                /usr/local/bin/helm upgrade --install flaskapp ./helm-chart \
+                --set image.repository=${ECR_URI} \
+                --set image.tag=${IMAGE_TAG} \
+                --wait
                 """
             }
         }
