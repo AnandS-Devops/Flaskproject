@@ -67,20 +67,19 @@ pipeline {
             }
         }
 
-        stage('Debug Workspace') {
+        stage('Verify EKS Access') {
             steps {
-                sh '''
-                pwd
-                ls -la
-                find . -name Chart.yaml
-                '''
+                sh """
+                kubectl get nodes
+                helm list -A
+                """
             }
         }
 
         stage('Deploy Using Helm') {
             steps {
                 sh """
-                /usr/local/bin/helm upgrade --install flaskapp ./helm-chart \
+                /usr/local/bin/helm upgrade --install flaskapp ./flask-app \
                 --set image.repository=${ECR_URI} \
                 --set image.tag=${IMAGE_TAG} \
                 --wait
@@ -91,6 +90,7 @@ pipeline {
         stage('Verify Deployment') {
             steps {
                 sh """
+                kubectl get deployment
                 kubectl get pods
                 kubectl get svc
                 """
