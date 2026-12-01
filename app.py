@@ -1,3 +1,7 @@
+from flask import Flask
+
+app = Flask(__name__)
+
 @app.route("/")
 def home():
     return """
@@ -102,3 +106,16 @@ def home():
     </body>
     </html>
     """
+
+# Multiply API
+@app.route("/multiply/<int:a>/<int:b>")
+def multiply(a, b):
+    return {"result": a * b}, 200
+
+# Health Check
+@app.route("/health")
+def health():
+    return {"status": "healthy"}, 200
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000)
