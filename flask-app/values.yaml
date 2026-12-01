@@ -6,6 +6,12 @@ image:
   tag: "latest"
   pullPolicy: Always
 
+  strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 1          # 1 extra pod can be created during the update
+    maxUnavailable: 0
+
 imagePullSecrets: []
 nameOverride: ""
 fullnameOverride: ""
